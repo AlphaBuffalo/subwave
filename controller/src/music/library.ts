@@ -204,6 +204,13 @@ export function bpmKeyFor(track: any): { bpm: number | null; key: string | null;
   };
 }
 
+// The records for a page of ids, in the order asked, less what a pick may not
+// be offered (servable): the Library's Mixes list suggests what to air next,
+// so the never-play list and a walk's hold bind it as they bind a pick.
+export function servableByIds(ids: readonly string[]): db.TrackRecord[] {
+  return loaded ? servable(db.getTracksByIds(ids)) : [];
+}
+
 // Back-compat shim collapsing the DB's split write surfaces (metadata + tags).
 export function set(songId: string, data: any) {
   db.upsertTrackMeta(songId, {
@@ -764,6 +771,35 @@ export interface FilteredRow {
   instrumental?: boolean | null;
 }
 
+// One admin Library row from a library record: what Browse lists, and what the
+// album and artist pages list (routes/library/catalogue.ts), so a track reads
+// the same on every tab.
+export function adminRow(r: db.TrackRecord): FilteredRow {
+  return {
+    id: r.id,
+    title: r.title,
+    artist: r.artist,
+    album: r.album,
+    year: r.year,
+    originalYear: r.originalYear,
+    originalYearSource: r.originalYearSource,
+    isCompilation: r.isCompilation,
+    eraUntrusted: r.eraUntrusted,
+    genres: r.genres,
+    genre: r.genre,
+    duration: r.durationSec,
+    moods: r.moods,
+    energy: r.energy,
+    source: r.source,
+    taggedAt: r.taggedAt,
+    bpm: r.bpm,
+    musicalKey: r.musicalKey,
+    loudnessLufs: r.loudnessLufs,
+    paceMean: paceMeanOf(r.pace),
+    instrumental: isInstrumental(r),
+  };
+}
+
 export function filter(opts: FilterOpts = {}): { total: number; rows: FilteredRow[]; reindexing?: boolean } {
   if (!loaded) return { total: 0, rows: [] };
   const res = db.filter(opts);
@@ -771,28 +807,6 @@ export function filter(opts: FilterOpts = {}): { total: number; rows: FilteredRo
     total: res.total,
     // A query search's keys are still being rebuilt (see library-db filter).
     ...(res.reindexing !== undefined && { reindexing: res.reindexing }),
-    rows: res.rows.map(r => ({
-      id: r.id,
-      title: r.title,
-      artist: r.artist,
-      album: r.album,
-      year: r.year,
-      originalYear: r.originalYear,
-      originalYearSource: r.originalYearSource,
-      isCompilation: r.isCompilation,
-      eraUntrusted: r.eraUntrusted,
-      genres: r.genres,
-      genre: r.genre,
-      duration: r.durationSec,
-      moods: r.moods,
-      energy: r.energy,
-      source: r.source,
-      taggedAt: r.taggedAt,
-      bpm: r.bpm,
-      musicalKey: r.musicalKey,
-      loudnessLufs: r.loudnessLufs,
-      paceMean: paceMeanOf(r.pace),
-      instrumental: isInstrumental(r),
-    })),
+    rows: res.rows.map(adminRow),
   };
 }
