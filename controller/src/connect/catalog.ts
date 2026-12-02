@@ -579,6 +579,39 @@ export const ENDPOINT_GROUPS: EndpointGroup[] = [
     ],
   },
   {
+    id: 'library',
+    label: 'Library',
+    blurb:
+      'Admin-gated reads of one library track, for a client that shows its own ' +
+      "Library views. Ids are the music server's, the ones /dj/search and " +
+      '/cover/:id use.',
+    endpoints: [
+      {
+        method: 'GET',
+        path: '/library/track/:id/peaks',
+        summary: 'Peaks for a waveform scrubber',
+        description:
+          'A track drawn as `n` bars from 0 to 1, left to right across ' +
+          '`durationMs`, to sit under a seek bar. The bars are the track\'s ' +
+          'loudness second by second (the loudest moment is 1, 6 dB under it is ' +
+          '0.5, silence is 0), so they show its shape rather than each drum hit. ' +
+          'They come from the whole-file loudness measurement the analyzer ' +
+          'stores; nothing is decoded for this call. A track that measurement ' +
+          'has not read answers `{ id, peaks: null, reason }` with reason ' +
+          '`not-measured`, `no-curve` or `too-short` (under 3 seconds). 404 for ' +
+          'an id the library does not hold.',
+        auth: 'admin',
+        pathParams: [{ name: 'id', required: true, description: 'Track id from any library listing', example: 'a1b2c3' }],
+        queryParams: [{ name: 'n', description: 'How many bars (1–2000, default 200)', example: 200 }],
+        responseExample: {
+          id: 'a1b2c3',
+          peaks: [0.071, 0.224, 0.447, 0.562, 0.794, 1, 0.891, 0.708, 0.316, 0.05],
+          durationMs: 290_133,
+        },
+      },
+    ],
+  },
+  {
     id: 'skills-sfx',
     label: 'Skills & Sound Effects',
     blurb:
